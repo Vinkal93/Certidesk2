@@ -20,12 +20,14 @@ import { WorkflowSection } from "@/components/marketing/workflow-section";
 import { ModuleSpotlightSection } from "@/components/marketing/module-spotlight-section";
 import { ProductPreviewSection } from "@/components/marketing/product-preview-section";
 import { SolutionsSection } from "@/components/marketing/solutions-section";
+import { ComparisonSection } from "@/components/marketing/comparison-section";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { FaqSection } from "@/components/marketing/faq-section";
 import { FinalCtaSection } from "@/components/marketing/final-cta-section";
+import { WebsiteInquirySection } from "@/components/marketing/website-inquiry-section";
 import { listPublicSubscriptionPlans } from "@/services/su-platform.service";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export const metadata: Metadata = buildPublicMetadata({
   title: "CertiDesk Pro | Institute & Certificate Management Software",
@@ -82,6 +84,9 @@ export default async function HomePage() {
       {/* 13. Solutions for different institutes */}
       <SolutionsSection />
 
+      {/* 13.5 Why Institutes Switch (Comparison) */}
+      <ComparisonSection />
+
       {/* 14. Pricing */}
       <PricingSection plans={publicPlans} />
 
@@ -107,6 +112,7 @@ export default async function HomePage() {
                   <li key={item.slug}>
                     <Link
                       href={`/features/${item.slug}`}
+                      prefetch={false}
                       className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                     >
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -126,6 +132,7 @@ export default async function HomePage() {
                   <li key={item.slug}>
                     <Link
                       href={`/solutions/${item.slug}`}
+                      prefetch={false}
                       className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                     >
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -136,6 +143,7 @@ export default async function HomePage() {
                 <li>
                   <Link
                     href="/how-it-works"
+                    prefetch={false}
                     className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -145,6 +153,7 @@ export default async function HomePage() {
                 <li>
                   <Link
                     href="/security"
+                    prefetch={false}
                     className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -154,6 +163,7 @@ export default async function HomePage() {
                 <li>
                   <Link
                     href="/pricing"
+                    prefetch={false}
                     className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -163,6 +173,7 @@ export default async function HomePage() {
                 <li>
                   <Link
                     href="/faq"
+                    prefetch={false}
                     className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -181,6 +192,7 @@ export default async function HomePage() {
                   <li key={article.slug}>
                     <Link
                       href={`/blog/${article.slug}`}
+                      prefetch={false}
                       className="text-muted hover:text-primary inline-flex items-center gap-1.5 transition-colors"
                     >
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -196,6 +208,9 @@ export default async function HomePage() {
 
       {/* 16. Final CTA */}
       <FinalCtaSection />
+
+      {/* 17. Website Inquiry (Paper Plane) above Footer */}
+      <WebsiteInquirySection />
     </PageContainer>
   );
 }

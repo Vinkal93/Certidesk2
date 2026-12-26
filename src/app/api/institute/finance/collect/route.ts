@@ -12,7 +12,17 @@ const collectSchema = z
     amountRupees: z.coerce.number().positive(),
     discountRupees: z.coerce.number().min(0).optional(),
     method: z.enum(["cash", "upi", "bank_transfer", "card", "razorpay", "other"]),
-    feePeriod: z.string().trim().max(80).optional(),
+    // The combined label can include 120 course months plus admission and additional fees.
+    feePeriod: z.string().trim().max(2048).optional(),
+    expectedFeeStartMonth: z
+      .string()
+      .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/)
+      .optional(),
+    paymentDate: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Payment date must be YYYY-MM-DD.")
+      .optional(),
     reference: z.string().trim().max(80).optional(),
     accountId: z.string().trim().optional(),
   })

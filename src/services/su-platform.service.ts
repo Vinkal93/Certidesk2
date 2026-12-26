@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidateTag, unstable_cache } from "next/cache";
 import type { CollectionReference } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminFirestore } from "@/lib/firebase/admin";
 import {
@@ -18,7 +19,12 @@ export interface PlatformPricingConfig {
   id: "pricing";
   admissionFeePaise: number;
   profileUpdateFeePaise: number;
+  chargeForStudentEditing?: boolean | undefined;
   certificateFeePaise: number;
+  earlyCertificateChargeEnabled?: boolean | undefined;
+  earlyCertificateChargePaise?: number | undefined;
+  earlyCertificateDisabledPolicy?: "block" | "free" | undefined;
+  activationTokenExpiryHours?: number | undefined;
   effectiveDate: string;
   updatedAt: string;
   updatedByUid: string;
@@ -28,7 +34,12 @@ export interface PricingHistoryRecord {
   id: string;
   admissionFeePaise: number;
   profileUpdateFeePaise: number;
+  chargeForStudentEditing?: boolean | undefined;
   certificateFeePaise: number;
+  earlyCertificateChargeEnabled?: boolean | undefined;
+  earlyCertificateChargePaise?: number | undefined;
+  earlyCertificateDisabledPolicy?: "block" | "free" | undefined;
+  activationTokenExpiryHours?: number | undefined;
   effectiveDate: string;
   actorUid: string;
   createdAt: string;
@@ -191,6 +202,7 @@ export async function getCentralPricingConfig(actor: SessionUser) {
     id: "pricing" as const,
     admissionFeePaise: 15000,
     profileUpdateFeePaise: 10000,
+    chargeForStudentEditing: true,
     certificateFeePaise: 0,
     effectiveDate: new Date().toISOString().slice(0, 10),
     updatedAt: new Date(0).toISOString(),
@@ -208,7 +220,12 @@ export async function updateCentralPricingConfig(
   input: {
     admissionFeeRupees: number;
     profileUpdateFeeRupees: number;
+    chargeForStudentEditing?: boolean | undefined;
     certificateFeeRupees: number;
+    earlyCertificateChargeEnabled?: boolean | undefined;
+    earlyCertificateChargeRupees?: number | undefined;
+    earlyCertificateDisabledPolicy?: "block" | "free" | undefined;
+    activationTokenExpiryHours?: number | undefined;
     effectiveDate: string;
   }
 ): Promise<PlatformPricingConfig> {
@@ -216,11 +233,28 @@ export async function updateCentralPricingConfig(
   const db = getAdminFirestore();
   const now = new Date().toISOString();
 
+  const chargeForStudentEditing =
+    input.chargeForStudentEditing ?? input.profileUpdateFeeRupees > 0;
+  const earlyCertificateChargeEnabled = input.earlyCertificateChargeEnabled ?? true;
+  const earlyCertificateChargePaise = Math.round(
+    (input.earlyCertificateChargeRupees ?? 1000) * 100
+  );
+  const earlyCertificateDisabledPolicy = input.earlyCertificateDisabledPolicy ?? "free";
+  const activationTokenExpiryHours = Math.max(
+    1,
+    Math.min(168, Math.round(input.activationTokenExpiryHours ?? 24))
+  );
+
   const record: PlatformPricingConfig = {
     id: "pricing",
     admissionFeePaise: Math.round(input.admissionFeeRupees * 100),
     profileUpdateFeePaise: Math.round(input.profileUpdateFeeRupees * 100),
+    chargeForStudentEditing,
     certificateFeePaise: Math.round(input.certificateFeeRupees * 100),
+    earlyCertificateChargeEnabled,
+    earlyCertificateChargePaise,
+    earlyCertificateDisabledPolicy,
+    activationTokenExpiryHours,
     effectiveDate: input.effectiveDate,
     updatedAt: now,
     updatedByUid: actor.uid,
@@ -233,12 +267,41 @@ export async function updateCentralPricingConfig(
     id: histId,
     admissionFeePaise: record.admissionFeePaise,
     profileUpdateFeePaise: record.profileUpdateFeePaise,
+    chargeForStudentEditing,
     certificateFeePaise: record.certificateFeePaise,
+    earlyCertificateChargeEnabled,
+    earlyCertificateChargePaise,
+    earlyCertificateDisabledPolicy,
+    activationTokenExpiryHours,
     effectiveDate: record.effectiveDate,
     actorUid: actor.uid,
     createdAt: now,
   });
   await batch.commit();
+
+  // Sync updated central pricing to all existing institutes (chunked <= 450 ops per Firestore batch)
+  const instSnap = await institutesCollection().get();
+  if (!instSnap.empty) {
+    const BATCH_LIMIT = 450;
+    for (let i = 0; i < instSnap.docs.length; i += BATCH_LIMIT) {
+      const syncBatch = db.batch();
+      const chunk = instSnap.docs.slice(i, i + BATCH_LIMIT);
+      for (const doc of chunk) {
+        syncBatch.update(doc.ref, {
+          "pricing.admissionFeePaise": record.admissionFeePaise,
+          "pricing.profileUpdateFeePaise": record.profileUpdateFeePaise,
+          "pricing.chargeForStudentEditing": chargeForStudentEditing,
+          "pricing.certificateFeePaise": record.certificateFeePaise,
+          "pricing.earlyCertificateChargeEnabled": earlyCertificateChargeEnabled,
+          "pricing.earlyCertificateChargePaise": earlyCertificateChargePaise,
+          "pricing.earlyCertificateDisabledPolicy": earlyCertificateDisabledPolicy,
+          "pricing.activationTokenExpiryHours": activationTokenExpiryHours,
+          updatedAt: now,
+        });
+      }
+      await syncBatch.commit();
+    }
+  }
 
   await recordAuditLog({
     action: "INSTITUTE_UPDATED",
@@ -306,20 +369,30 @@ export async function listSubscriptionPlans(actor: SessionUser) {
 
 /**
  * Public read-only loader for active Super Admin subscription plans.
- * Safely returns [] if Firestore is unconfigured or has no active plans.
+ * Cached across requests with tag-based invalidation to avoid unnecessary
+ * Firestore reads on public marketing pages. Safely returns [] if Firestore
+ * is unconfigured or has no active plans.
  */
+const fetchPublicSubscriptionPlansCached = unstable_cache(
+  async (): Promise<SubscriptionPlanRecord[]> => {
+    try {
+      const col = getAdminFirestore().collection(
+        "subscription_plans"
+      ) as CollectionReference<SubscriptionPlanRecord>;
+      const snap = await col.where("active", "==", true).get();
+      return snap.docs
+        .map((d) => d.data())
+        .sort((a, b) => a.monthlyDisplayRupees - b.monthlyDisplayRupees);
+    } catch {
+      return [];
+    }
+  },
+  ["public-subscription-plans"],
+  { revalidate: 3600, tags: ["public-subscription-plans"] }
+);
+
 export async function listPublicSubscriptionPlans(): Promise<SubscriptionPlanRecord[]> {
-  try {
-    const col = getAdminFirestore().collection(
-      "subscription_plans"
-    ) as CollectionReference<SubscriptionPlanRecord>;
-    const snap = await col.where("active", "==", true).get();
-    return snap.docs
-      .map((d) => d.data())
-      .sort((a, b) => a.monthlyDisplayRupees - b.monthlyDisplayRupees);
-  } catch {
-    return [];
-  }
+  return fetchPublicSubscriptionPlansCached();
 }
 
 export async function createSubscriptionPlan(
@@ -339,6 +412,7 @@ export async function createSubscriptionPlan(
     updatedAt: now,
   };
   await col.doc(id).set(record);
+  revalidateTag("public-subscription-plans", "max");
   return record;
 }
 
@@ -366,6 +440,7 @@ export async function createGlobalCertificateTemplate(
     updatedAt: new Date().toISOString(),
   };
   await col.doc(id).set(record);
+  revalidateTag("public-subscription-plans", "max");
   return record;
 }
 
@@ -402,6 +477,7 @@ export async function createPlatformAnnouncement(
     createdAt: new Date().toISOString(),
   };
   await col.doc(id).set(record);
+  revalidateTag("public-subscription-plans", "max");
   return record;
 }
 

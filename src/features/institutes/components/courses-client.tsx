@@ -1,16 +1,28 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Edit3, Plus, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import {
+  AlertCircle,
+  BookOpen,
+  Edit3,
+  LayoutGrid,
+  List,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileFab, ResponsiveFormModal } from "@/components/ui/responsive-form-modal";
 import { ConfirmDeleteModal } from "@/components/ui/confirm-delete-modal";
+import { SearchWithCategory } from "@/components/ui/search-with-category";
 import type { CourseRecord, CourseSubject } from "@/types/academic";
 
 export function CoursesClient({
@@ -23,7 +35,20 @@ export function CoursesClient({
   const router = useRouter();
   const [courses, setCourses] = React.useState(initialCourses);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [statusFilter, setStatusFilter] = React.useState<"all" | "active" | "inactive">(
+    "all"
+  );
   const [showDeleted, setShowDeleted] = React.useState(false);
+  const [viewMode, setViewMode] = React.useState<"list" | "grid">("list");
+
+  const handleViewChange = (mode: "list" | "grid") => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("certidesk_courses_view", mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Modal state (Add / Edit)
   const [modalOpen, setModalOpen] = React.useState(false);
@@ -65,7 +90,17 @@ export function CoursesClient({
     setDescription("");
     setStatus("active");
     setError(null);
-    setSubjects([{ id: "sub_1", name: "", code: "SUB-01", order: 1, maxMarks: 100 }]);
+    setSubjects([
+      {
+        id: "sub_1",
+        name: "",
+        code: "SUB-01",
+        order: 1,
+        theoryMaxMarks: 70,
+        practicalMaxMarks: 30,
+        maxMarks: 100,
+      },
+    ]);
   };
 
   const openCreateModal = () => {
@@ -90,8 +125,29 @@ export function CoursesClient({
     setStatus(course.status === "inactive" ? "inactive" : "active");
     setSubjects(
       course.subjects.length > 0
-        ? course.subjects
-        : [{ id: "sub_1", name: "", code: "SUB-01", order: 1, maxMarks: 100 }]
+        ? course.subjects.map((sub) => {
+            const hasSplit =
+              sub.theoryMaxMarks !== undefined || sub.practicalMaxMarks !== undefined;
+            const theoryMaxMarks = hasSplit ? (sub.theoryMaxMarks ?? 0) : sub.maxMarks;
+            const practicalMaxMarks = hasSplit ? (sub.practicalMaxMarks ?? 0) : 0;
+            return {
+              ...sub,
+              theoryMaxMarks,
+              practicalMaxMarks,
+              maxMarks: theoryMaxMarks + practicalMaxMarks || sub.maxMarks,
+            };
+          })
+        : [
+            {
+              id: "sub_1",
+              name: "",
+              code: "SUB-01",
+              order: 1,
+              theoryMaxMarks: 70,
+              practicalMaxMarks: 30,
+              maxMarks: 100,
+            },
+          ]
     );
     setError(null);
     setModalOpen(true);
@@ -104,8 +160,10 @@ export function CoursesClient({
       {
         id: `sub_${Date.now()}_${nextOrder}`,
         name: "",
-        code: `SUB-0${nextOrder}`,
+        code: `SUB-${String(nextOrder).padStart(2, "0")}`,
         order: nextOrder,
+        theoryMaxMarks: 70,
+        practicalMaxMarks: 30,
         maxMarks: 100,
       },
     ]);
@@ -113,9 +171,27 @@ export function CoursesClient({
 
   const saveCourse = async (addAnother: boolean) => {
     setError(null);
+    const validSubjects = subjects
+      .filter((s) => s.name.trim().length > 0)
+      .map((s, idx) => {
+        const theory = Math.max(0, Math.round(s.theoryMaxMarks ?? s.maxMarks ?? 0));
+        const practical = Math.max(0, Math.round(s.practicalMaxMarks ?? 0));
+        return {
+          ...s,
+          order: idx + 1,
+          theoryMaxMarks: theory,
+          practicalMaxMarks: practical,
+          maxMarks: theory + practical,
+        };
+      });
+
+    if (validSubjects.some((s) => s.maxMarks <= 0)) {
+      setError("Each subject must have a total maximum marks greater than 0.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const validSubjects = subjects.filter((s) => s.name.trim().length > 0);
       const payload = {
         name,
         code,
@@ -238,6 +314,7 @@ export function CoursesClient({
   };
 
   const filteredCourses = courses.filter((c) => {
+    if (statusFilter !== "all" && c.status !== statusFilter) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -283,17 +360,55 @@ export function CoursesClient({
         </div>
       </div>
 
-      {/* Search */}
-      <div className="max-w-sm">
-        <Input
-          placeholder="Search course name or code..."
-          leftAddon={<Search className="h-4 w-4" aria-hidden="true" />}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
+      {/* Search & View Toggle */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-md flex-1">
+          <SearchWithCategory
+            value={searchQuery}
+            onChange={setSearchQuery}
+            category={statusFilter}
+            onCategoryChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}
+            categories={[
+              { label: "All Courses", value: "all" },
+              { label: "Active", value: "active" },
+              { label: "Inactive", value: "inactive" },
+            ]}
+            placeholder="Search course name or code..."
+          />
+        </div>
+        <div
+          role="group"
+          aria-label="Course view mode"
+          className="border-border bg-surface inline-flex items-center rounded-lg border p-1"
+        >
+          <button
+            type="button"
+            onClick={() => handleViewChange("list")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              viewMode === "list"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
+            List
+          </button>
+          <button
+            type="button"
+            onClick={() => handleViewChange("grid")}
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+              viewMode === "grid"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            Grid
+          </button>
+        </div>
       </div>
 
-      {/* Course Cards Grid */}
+      {/* Course List or Grid */}
       {filteredCourses.length === 0 ? (
         <Card>
           <CardContent className="text-muted py-12 text-center text-sm">
@@ -301,6 +416,116 @@ export function CoursesClient({
             course.
           </CardContent>
         </Card>
+      ) : viewMode === "list" ? (
+        <div className="border-border bg-background overflow-x-auto rounded-xl border">
+          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-border bg-surface/60 text-muted border-b text-xs font-semibold uppercase">
+                <th className="px-4 py-3">Course</th>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">Duration</th>
+                <th className="px-4 py-3">Monthly Fee</th>
+                <th className="px-4 py-3">Admission Fee</th>
+                <th className="px-4 py-3">Total Fee</th>
+                <th className="px-4 py-3">Status</th>
+                {canWrite && <th className="px-4 py-3 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-border/70 divide-y">
+              {filteredCourses.map((course) => {
+                const admRupees = Math.round((course.admissionFeePaise ?? 0) / 100);
+                const monthlyRupees = Math.round((course.monthlyFeePaise ?? 0) / 100);
+                const totalRupees = Math.round((course.feePaise ?? 0) / 100);
+                return (
+                  <tr key={course.id}>
+                    <td className="px-4 py-3 font-medium">
+                      <div>{course.name}</div>
+                      <div className="text-muted text-xs">
+                        {course.subjects.length} subject(s)
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="outline">{course.code}</Badge>
+                    </td>
+                    <td className="text-muted px-4 py-3 text-xs">{course.duration}</td>
+                    <td className="px-4 py-3 text-xs">
+                      ₹{monthlyRupees.toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      ₹{admRupees.toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-semibold">
+                      ₹{totalRupees.toLocaleString("en-IN")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={
+                          course.status === "active"
+                            ? "success"
+                            : course.status === "deleted"
+                              ? "danger"
+                              : "default"
+                        }
+                      >
+                        {course.status}
+                      </Badge>
+                    </td>
+                    {canWrite && (
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {course.status === "deleted" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void handleRestore(course)}
+                            >
+                              <RotateCcw className="mr-1 h-3.5 w-3.5" />
+                              Restore
+                            </Button>
+                          ) : (
+                            <>
+                              <Link
+                                prefetch={false}
+                                href={`/institute/courses/${course.id}`}
+                                className={buttonVariants({
+                                  variant: "outline",
+                                  size: "sm",
+                                })}
+                                title={`Manage Subjects for ${course.name}`}
+                              >
+                                <BookOpen className="mr-1 h-3.5 w-3.5" />
+                                Manage Subjects
+                              </Link>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => openEditModal(course)}
+                                aria-label={`Edit ${course.name}`}
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setDeleteTarget(course)}
+                                aria-label={`Delete ${course.name}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredCourses.map((course) => (
@@ -359,6 +584,18 @@ export function CoursesClient({
                       </Button>
                     ) : (
                       <>
+                        <Link
+                          prefetch={false}
+                          href={`/institute/courses/${course.id}`}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                          title={`Manage Subjects for ${course.name}`}
+                        >
+                          <BookOpen className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          Manage Subjects
+                        </Link>
                         <Button
                           type="button"
                           variant="outline"
@@ -536,45 +773,89 @@ export function CoursesClient({
                 Add Subject
               </Button>
             </div>
-            {subjects.map((sub, idx) => (
-              <div key={sub.id} className="flex items-center gap-2">
-                <Input
-                  placeholder={`Subject ${idx + 1}`}
-                  value={sub.name}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSubjects((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, name: val } : item))
-                    );
-                  }}
-                />
-                <Input
-                  type="number"
-                  className="w-20"
-                  value={String(sub.maxMarks)}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) || 100;
-                    setSubjects((prev) =>
-                      prev.map((item, i) =>
-                        i === idx ? { ...item, maxMarks: val } : item
-                      )
-                    );
-                  }}
-                />
-                {subjects.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setSubjects((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2 className="text-danger h-4 w-4" aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            ))}
+            <div className="text-muted grid grid-cols-12 gap-2 px-1 text-[10px] font-semibold uppercase">
+              <span className="col-span-5">Subject Name</span>
+              <span className="col-span-2 text-center">Theory</span>
+              <span className="col-span-2 text-center">Practical</span>
+              <span className="col-span-2 text-center">Total</span>
+              <span className="col-span-1" />
+            </div>
+            {subjects.map((sub, idx) => {
+              const theoryVal = sub.theoryMaxMarks ?? sub.maxMarks ?? 0;
+              const practicalVal = sub.practicalMaxMarks ?? 0;
+              const totalVal = theoryVal + practicalVal;
+              return (
+                <div key={sub.id} className="grid grid-cols-12 items-center gap-2">
+                  <div className="col-span-5">
+                    <Input
+                      placeholder={`Subject ${idx + 1}`}
+                      value={sub.name}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSubjects((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, name: val } : item
+                          )
+                        );
+                      }}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      value={String(theoryVal)}
+                      onChange={(e) => {
+                        const t = Math.max(0, Math.round(Number(e.target.value) || 0));
+                        setSubjects((prev) =>
+                          prev.map((item, i) => {
+                            if (i !== idx) return item;
+                            const p = item.practicalMaxMarks ?? 0;
+                            return { ...item, theoryMaxMarks: t, maxMarks: t + p };
+                          })
+                        );
+                      }}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={1000}
+                      value={String(practicalVal)}
+                      onChange={(e) => {
+                        const p = Math.max(0, Math.round(Number(e.target.value) || 0));
+                        setSubjects((prev) =>
+                          prev.map((item, i) => {
+                            if (i !== idx) return item;
+                            const t = item.theoryMaxMarks ?? item.maxMarks ?? 0;
+                            return { ...item, practicalMaxMarks: p, maxMarks: t + p };
+                          })
+                        );
+                      }}
+                    />
+                  </div>
+                  <div className="col-span-2 text-center text-xs font-semibold tabular-nums">
+                    {totalVal}
+                  </div>
+                  <div className="col-span-1 flex justify-end">
+                    {subjects.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setSubjects((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                      >
+                        <Trash2 className="text-danger h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div className="border-border flex flex-wrap justify-end gap-2 border-t pt-4">

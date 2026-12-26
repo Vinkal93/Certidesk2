@@ -20,6 +20,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  PhoneCall,
   Search,
   Settings,
   User,
@@ -62,6 +63,7 @@ const iconComponents: Record<InstituteNavIcon, LucideIcon> = {
   clipboardCheck: ClipboardCheck,
   award: Award,
   indianRupee: IndianRupee,
+  phoneCall: PhoneCall,
   wallet: Wallet,
   barChart3: BarChart3,
   messageSquare: MessageSquare,
@@ -90,6 +92,58 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
   const [devicesOpen, setDevicesOpen] = React.useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [searchResults, setSearchResults] = React.useState<
+    Array<{ id: string; fullName: string; studentCode: string; courseName: string }>
+  >([]);
+  const [searchOpen, setSearchOpen] = React.useState(false);
+  const [followUpBadge, setFollowUpBadge] = React.useState<number>(0);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/institute/finance/follow-ups/badge")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; data?: { count?: number } } | null) => {
+        if (active && json?.ok && typeof json.data?.count === "number") {
+          setFollowUpBadge(json.data.count);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/institute/students?search=${encodeURIComponent(q)}`
+        );
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: {
+            students?: Array<{
+              id: string;
+              fullName: string;
+              studentCode: string;
+              courseName: string;
+            }>;
+          };
+        };
+        if (res.ok && json.ok && json.data?.students) {
+          setSearchResults(json.data.students.slice(0, 6));
+          setSearchOpen(true);
+        }
+      } catch {
+        // ignore network errors during live search
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
   const [loggingOut, setLoggingOut] = React.useState(false);
 
   const visibleGroups = React.useMemo(
@@ -115,9 +169,12 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
           label: item.label,
           href: item.href,
           icon: iconComponents[item.icon],
+          ...(item.href === "/institute/fees/follow-ups" && followUpBadge > 0
+            ? { badgeCount: followUpBadge }
+            : {}),
         })),
       })),
-    [visibleGroups]
+    [visibleGroups, followUpBadge]
   );
 
   const pageTitle = React.useMemo(() => {
@@ -147,7 +204,7 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
       if (isFirebaseClientConfigured()) {
         await signOut(getClientAuth()).catch(() => undefined);
       }
-      window.location.assign("/");
+      router.push("/");
     } finally {
       setLoggingOut(false);
     }
@@ -305,7 +362,11 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
                 {breadcrumbs.map((crumb) => (
                   <React.Fragment key={crumb.href}>
                     <span>/</span>
-                    <Link href={crumb.href} className="hover:text-foreground">
+                    <Link
+                      prefetch={false}
+                      href={crumb.href}
+                      className="hover:text-foreground"
+                    >
                       {crumb.label}
                     </Link>
                   </React.Fragment>
@@ -326,9 +387,51 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
                   placeholder="Search students..."
                   aria-label="Search students"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSearchQuery(val);
+                    if (val.trim().length < 2) {
+                      setSearchResults([]);
+                      setSearchOpen(false);
+                    }
+                  }}
+                  onFocus={() => {
+                    if (searchQuery.trim().length >= 2) setSearchOpen(true);
+                  }}
+                  onBlur={() => {
+                    setTimeout(() => setSearchOpen(false), 180);
+                  }}
                   className="border-border bg-surface text-foreground placeholder:text-muted focus-visible:outline-primary h-9 w-52 rounded-lg border pr-3 pl-8 text-xs focus-visible:outline-2"
                 />
+                {searchOpen && searchQuery.trim().length >= 2 ? (
+                  <div className="border-border bg-background absolute top-10 right-0 z-50 w-72 rounded-xl border p-1.5 shadow-lg">
+                    {searchResults.length === 0 ? (
+                      <p className="text-muted px-3 py-2.5 text-center text-xs">
+                        No matching students found.
+                      </p>
+                    ) : (
+                      searchResults.map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            setSearchQuery("");
+                            router.push(`/institute/students/${st.id}`);
+                          }}
+                          className="hover:bg-surface flex w-full flex-col items-start rounded-lg px-3 py-2 text-left text-xs"
+                        >
+                          <span className="text-foreground font-semibold">
+                            {st.fullName}
+                          </span>
+                          <span className="text-muted text-[11px]">
+                            {st.studentCode} • {st.courseName}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                ) : null}
               </div>
             </form>
 
@@ -383,6 +486,7 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
                   </div>
                   <div className="mt-1 space-y-0.5 text-xs">
                     <Link
+                      prefetch={false}
                       href="/institute/profile"
                       onClick={() => setProfileOpen(false)}
                       className="text-foreground hover:bg-surface block rounded-lg px-2.5 py-2"
@@ -390,6 +494,7 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
                       Institute Profile
                     </Link>
                     <Link
+                      prefetch={false}
                       href="/institute/settings"
                       onClick={() => setProfileOpen(false)}
                       className="text-foreground hover:bg-surface block rounded-lg px-2.5 py-2"
@@ -397,6 +502,7 @@ export function InstituteShell({ user, institute, children }: InstituteShellProp
                       Account &amp; Institute Settings
                     </Link>
                     <Link
+                      prefetch={false}
                       href="/scan-login"
                       onClick={() => setProfileOpen(false)}
                       className="text-primary hover:bg-surface block rounded-lg px-2.5 py-2 font-semibold"

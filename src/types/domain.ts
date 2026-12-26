@@ -1,14 +1,30 @@
 import type { StaffPermission, UserRole } from "./auth";
 
 export type InstituteStatus = "active" | "suspended";
-export type StudentStatus = "active" | "disabled" | "deleted";
+export type StudentStatus =
+  | "active"
+  | "on_leave"
+  | "dropped"
+  | "completed"
+  | "suspended"
+  | "inactive"
+  | "cancelled"
+  | "disabled"
+  | "deleted";
+export type StudentType =
+  "regular" | "certificate_only" | "private" | "online" | "hybrid";
 export type OnboardingStatus = "registered" | "verified" | "wallet_skipped" | "completed";
 export type SpendOrderPolicy = "bonus_first" | "paid_first";
 
 export interface InstitutePricingConfig {
   admissionFeePaise: number;
   profileUpdateFeePaise: number;
+  chargeForStudentEditing?: boolean | undefined;
   certificateFeePaise: number;
+  earlyCertificateChargeEnabled?: boolean | undefined;
+  earlyCertificateChargePaise?: number | undefined;
+  earlyCertificateDisabledPolicy?: "block" | "free" | undefined;
+  activationTokenExpiryHours?: number | undefined;
 }
 
 export interface InstituteWalletSummary {
@@ -76,7 +92,17 @@ export interface StudentRecord {
   email: string;
   phone: string;
   guardianName?: string;
+  motherName?: string;
   guardianPhone?: string;
+  dob?: string;
+  gender?: "male" | "female" | "other";
+  sessionFromDate?: string;
+  feeStartMonth?: string;
+  sessionToDate?: string;
+  qualification?: string;
+  idProofType?: string;
+  idProofNumber?: string;
+  photoDataUrl?: string;
   address?: string;
   admissionDate?: string;
   courseId?: string | null;
@@ -85,7 +111,28 @@ export interface StudentRecord {
   courseName: string;
   batchName: string;
   status: StudentStatus;
+  studentType?: StudentType;
+  tags?: string[];
+  leaveStartDate?: string | null;
+  expectedReturnDate?: string | null;
+  leaveFeePolicy?: "pause" | "continue" | null;
+  completionDate?: string | null;
+  feeFrozen?: boolean;
+  feeFrozenAt?: string | null;
+  feeFrozenReason?: string | null;
+  feePaused?: boolean;
+  feePausedAt?: string | null;
+  seatRetained?: boolean;
+  portalAccessEnabled?: boolean;
+  statusReason?: string | null;
+  statusRemarks?: string | null;
+  statusEffectiveDate?: string | null;
+  archivedAt?: string | null;
+  archivedBy?: string | null;
+  archiveReason?: string | null;
   mustChangePassword: boolean;
+  welcomeOnboardingCompleted?: boolean;
+  welcomeOnboardingCompletedAt?: string;
   deletedAt?: string | null;
   deletedBy?: string | null;
   deletionReason?: string | null;
@@ -100,6 +147,7 @@ export type WalletLedgerType =
   | "promotional_bonus"
   | "admission_debit"
   | "profile_edit_debit"
+  | "certificate_debit"
   | "administrative_credit"
   | "administrative_debit"
   | "refund_credit"
@@ -111,6 +159,8 @@ export type WalletTransactionReason =
   | "promotional_bonus"
   | "student_admission"
   | "student_profile_update"
+  | "certificate_issue"
+  | "early_certificate_issue"
   | "manual_adjustment"
   | "payment_refund"
   | "promotional_expiry";
@@ -202,6 +252,9 @@ export type AuditAction =
   | "INSTITUTE_SELF_REGISTERED"
   | "INSTITUTE_ONBOARDING_UPDATED"
   | "INSTITUTE_UPDATED"
+  | "INSTITUTE_DELETION_STARTED"
+  | "INSTITUTE_DELETED"
+  | "INSTITUTE_DELETION_PARTIAL"
   | "INSTITUTE_SUSPENDED"
   | "INSTITUTE_ACTIVATED"
   | "INSTITUTE_ACCESS_RESET"
@@ -248,6 +301,7 @@ export type AuditAction =
   | "SECURITY_SESSIONS_REVOKED"
   | "FEE_STRUCTURE_CREATED"
   | "FEE_PAYMENT_COLLECTED"
+  | "FEE_FOLLOWUP_CREATED"
   | "FEE_REFUND_PROCESSED"
   | "LEDGER_ENTRY_POSTED"
   | "ONLINE_EXAM_CREATED"
@@ -263,7 +317,13 @@ export type AuditAction =
   | "USER_UNBLOCKED"
   | "USER_FORCE_LOGOUT"
   | "USER_DELETED"
-  | "SUBSCRIPTION_FEE_CONFIGURED";
+  | "SUBSCRIPTION_FEE_CONFIGURED"
+  | "NIELIT_PROFILE_UPDATED"
+  | "NIELIT_APPLICATION_CREATED"
+  | "NIELIT_APPLICATION_UPDATED"
+  | "NIELIT_APPLICATION_DELETED"
+  | "NIELIT_ATTACHMENT_UPLOADED"
+  | "NIELIT_EXPORTED";
 
 export interface AuditLogRecord {
   id: string;

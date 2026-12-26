@@ -7,6 +7,7 @@ import { getStudentDashboardData } from "@/services/student-portal.service";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import { StudentCertificateCountdownCard } from "@/components/student/student-certificate-countdown-card";
 
 export const metadata: Metadata = {
   title: "Student Dashboard",
@@ -28,6 +29,7 @@ export default async function StudentDashboardPage() {
             For your security, please update your initial password before continuing.
           </p>
           <Link
+            prefetch={false}
             href="/student/settings"
             className={buttonVariants({ variant: "primary", size: "sm" })}
           >
@@ -61,6 +63,13 @@ export default async function StudentDashboardPage() {
           </div>
         </CardContent>
       </Card>
+
+      <StudentCertificateCountdownCard
+        student={student}
+        instituteName={institute.name}
+        pendingFeePaise={data.feeSummary.pendingFeePaise}
+        certificates={data.certificates}
+      />
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -123,6 +132,7 @@ export default async function StudentDashboardPage() {
           <CardHeader className="border-border flex flex-row items-center justify-between border-b pb-3">
             <CardTitle className="text-base">Latest Published Results</CardTitle>
             <Link
+              prefetch={false}
               href="/student/results"
               className="text-primary text-xs font-medium hover:underline"
             >
@@ -162,6 +172,7 @@ export default async function StudentDashboardPage() {
               <CardTitle className="text-base">Recent Notifications</CardTitle>
             </div>
             <Link
+              prefetch={false}
               href="/student/notifications"
               className="text-primary text-xs font-medium hover:underline"
             >

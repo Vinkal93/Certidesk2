@@ -77,20 +77,102 @@ export interface StudentBatchTransferRecord {
   createdAt: string;
 }
 
-export type AttendanceStatus = "present" | "absent" | "leave";
+export type AttendanceStatus = "present" | "absent" | "leave" | "late";
+
+export type AttendanceSessionStatus =
+  | "not_started"
+  | "partially_marked"
+  | "completed"
+  | "holiday"
+  | "cancelled";
+
+export interface AttendanceHoliday {
+  date: string; // YYYY-MM-DD
+  name: string;
+}
+
+export interface AttendanceSettingsRecord {
+  instituteId: string;
+  minRequiredPercentage: number;
+  workingDays: number[]; // 0 = Sun ... 6 = Sat
+  weeklyHolidays: number[]; // 0 = Sun ... 6 = Sat
+  customHolidays: AttendanceHoliday[];
+  enableLateStatus: boolean;
+  lateCountsAsPresent: boolean;
+  leaveCountsInDenominator: boolean;
+  allowPastDateEditing: boolean;
+  pastDateEditWindowDays: number;
+  requireCorrectionReason: boolean;
+  consecutiveAbsenceThreshold: number;
+  lowAttendanceThreshold: number;
+  updatedAt: string;
+  updatedByUid: string | null;
+}
 
 export interface AttendanceRecord {
   id: string;
   instituteId: string;
   batchId: string;
   batchName: string;
+  courseId?: string | null;
+  courseName?: string | null;
+  classSessionId?: string | null;
   studentId: string;
   studentCode: string;
   studentName: string;
   date: string;
   status: AttendanceStatus;
+  remarks?: string | null;
+  previousStatus?: AttendanceStatus | null;
+  correctionReason?: string | null;
   markedByUid: string;
+  markedByName?: string | null;
   editedByUid: string | null;
+  editedByName?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AttendanceAuditRecord {
+  id: string;
+  instituteId: string;
+  recordId: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  batchId: string;
+  batchName: string;
+  date: string;
+  previousStatus: AttendanceStatus | null;
+  newStatus: AttendanceStatus;
+  correctionReason: string | null;
+  changedByUid: string;
+  changedByName: string;
+  changedAt: string;
+}
+
+export type AttendanceFollowUpContactStatus =
+  | "not_contacted"
+  | "called"
+  | "messaged"
+  | "parent_notified"
+  | "no_response";
+
+export interface AttendanceFollowUpRecord {
+  id: string;
+  instituteId: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  batchId: string | null;
+  batchName: string;
+  courseName: string;
+  note: string;
+  followUpDate: string; // YYYY-MM-DD
+  contactStatus: AttendanceFollowUpContactStatus;
+  status: "pending" | "resolved";
+  createdByUid: string;
+  createdByName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -107,6 +189,11 @@ export interface StudentFeePlanRecord {
   durationMonths?: number;
   admissionFeePaise?: number;
   startDate?: string;
+  feeStartMonth?: string;
+  paidByLabel?: Record<string, number>;
+  certificateFeePaise?: number;
+  retainedInstallments?: Array<{ label: string; monthKey: string; amountPaise: number }>;
+  protectedInstallments?: Array<{ label: string; monthKey: string }>;
   discountPaise: number;
   paidPaise: number;
   pendingPaise: number;
@@ -129,6 +216,33 @@ export interface FeePaymentRecord {
   status?: "posted" | "reversed";
   reversalRef?: string | null;
   createdAt: string;
+}
+
+export type UpiClaimStatus = "pending_verification" | "approved" | "rejected";
+
+export interface StudentUpiPaymentClaimRecord {
+  id: string;
+  instituteId: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  feePlanId: string;
+  courseName: string;
+  amountPaise: number;
+  paymentScope: "full" | "partial";
+  upiId: string;
+  upiDisplayName: string;
+  utrNumber: string;
+  paymentDate: string;
+  note?: string | undefined;
+  status: UpiClaimStatus;
+  reviewedByUid?: string | undefined;
+  reviewedAt?: string | undefined;
+  rejectionReason?: string | undefined;
+  feePaymentId?: string | undefined;
+  receiptNo?: string | undefined;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ExamSubject {
@@ -156,10 +270,16 @@ export interface ExamMarkEntry {
   subjectName: string;
   maxMarks: number;
   obtainedMarks: number;
+  passingMarks?: number | undefined;
+  theoryObtained?: number | undefined;
+  practicalObtained?: number | undefined;
 }
 
 export interface StudentMarksheetRecord {
+  templateVersion?: { templateId: string; version: number } | undefined;
+  printDetails?: Record<string, string> | undefined;
   id: string;
+  verificationId?: string | undefined;
   instituteId: string;
   examId: string;
   examTitle: string;
@@ -174,10 +294,14 @@ export interface StudentMarksheetRecord {
   grade: string;
   result: "PASS" | "FAIL";
   published: boolean;
+  revoked?: boolean | undefined;
+  revokeReason?: string | undefined;
   updatedByUid: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export type CertificateTemplateId = "classic" | "modern" | "merit" | "royal_academic";
 
 export interface CertificateRecord {
   id: string;
@@ -189,7 +313,8 @@ export interface CertificateRecord {
   studentCode: string;
   studentName: string;
   courseName: string;
-  templateId: "classic" | "modern" | "merit";
+  templateId: CertificateTemplateId;
+  templateVersion?: { templateId: string; version: number; name?: string } | undefined;
   grade: string;
   status: "issued" | "revoked";
   revokeReason: string | null;

@@ -11,6 +11,7 @@ export type InstituteNavIcon =
   | "clipboardCheck"
   | "award"
   | "indianRupee"
+  | "phoneCall"
   | "wallet"
   | "barChart3"
   | "messageSquare"
@@ -37,6 +38,18 @@ export const instituteNavGroups: InstituteNavGroup[] = [
         href: "/institute/dashboard",
         icon: "layoutDashboard",
       },
+      {
+        label: "Inquiries",
+        href: "/institute/inquiries",
+        icon: "messageSquare",
+        requiredPermission: "students:read",
+      },
+      {
+        label: "Completed Students",
+        href: "/institute/completed-students",
+        icon: "award",
+        requiredPermission: "students:read",
+      },
     ],
   },
   {
@@ -46,6 +59,12 @@ export const instituteNavGroups: InstituteNavGroup[] = [
         label: "Students",
         href: "/institute/students",
         icon: "users",
+        requiredPermission: "students:read",
+      },
+      {
+        label: "NIELIT Students",
+        href: "/institute/nielit-students",
+        icon: "clipboardCheck",
         requiredPermission: "students:read",
       },
       {
@@ -144,6 +163,12 @@ export const instituteNavGroups: InstituteNavGroup[] = [
         requiredPermission: "fees:read",
       },
       {
+        label: "Fee Follow-ups",
+        href: "/institute/fees/follow-ups",
+        icon: "phoneCall",
+        requiredPermission: "fees:read",
+      },
+      {
         label: "Fee Receipts",
         href: "/institute/fees/receipts",
         icon: "fileSpreadsheet",
@@ -178,6 +203,12 @@ export const instituteNavGroups: InstituteNavGroup[] = [
   {
     title: "ACCOUNTS",
     items: [
+      {
+        label: "Udhar Khata",
+        href: "/institute/accounts/udhar",
+        icon: "wallet",
+        requiredPermission: "udhar:read",
+      },
       {
         label: "Income",
         href: "/institute/accounts/income",
@@ -244,6 +275,8 @@ export const instituteNavGroups: InstituteNavGroup[] = [
 export const instituteRouteTitles: Record<string, string> = {
   "/institute/dashboard": "Dashboard",
   "/institute/students": "Students",
+  "/institute/completed-students": "Completed Students",
+  "/institute/nielit-students": "NIELIT Students",
   "/institute/students/new": "Admit Student",
   "/institute/courses": "Courses & Subjects",
   "/institute/batches": "Batches",
@@ -258,6 +291,7 @@ export const instituteRouteTitles: Record<string, string> = {
   "/institute/fees/collect": "Collect Fee",
   "/institute/fees/students": "Student Fee Ledger",
   "/institute/fees/dues": "Fee Dues",
+  "/institute/fees/follow-ups": "Fee Follow-ups",
   "/institute/fees/receipts": "Fee Receipts",
   "/institute/fees/transactions": "Fee Transactions",
   "/institute/fees/structure": "Fee Structure",
