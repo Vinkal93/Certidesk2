@@ -1384,7 +1384,9 @@ export async function getInstituteStudentInsights(actor: SessionUser, studentId:
     .filter((a) => a.instituteId === student.instituteId)
     .sort((a, b) => b.date.localeCompare(a.date));
 
-  const attendanceSettings = await getAttendanceSettingsByInstituteId(student.instituteId);
+  const attendanceSettings = await getAttendanceSettingsByInstituteId(
+    student.instituteId
+  );
   const attTotals = summarizeAttendanceRecords(attendanceRecords, attendanceSettings);
   const presentDays = attTotals.present;
   const absentDays = attTotals.absent;

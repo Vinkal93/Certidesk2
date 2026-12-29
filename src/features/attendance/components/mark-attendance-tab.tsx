@@ -78,7 +78,8 @@ export function MarkAttendanceTab({
   const filteredBatches = React.useMemo(
     () =>
       batches.filter(
-        (b) => b.status === "active" && (!selectedCourseId || b.courseId === selectedCourseId)
+        (b) =>
+          b.status === "active" && (!selectedCourseId || b.courseId === selectedCourseId)
       ),
     [batches, selectedCourseId]
   );
@@ -105,17 +106,25 @@ export function MarkAttendanceTab({
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   }, [students, date, selectedBatch]);
 
-  // Reset unsaved drafts when batch or date changes
+  // Reset unsaved drafts when batch or date changes via parent key; notify parent if clean
+  const contextKey = `${selectedBatchId}|${date}`;
+  const prevContextRef = React.useRef(contextKey);
   React.useEffect(() => {
-    setDrafts({});
-    setSelectedIds(new Set());
-    setCorrectionReason("");
-    setError(null);
-    setMessage(null);
-  }, [selectedBatchId, date]);
+    if (prevContextRef.current !== contextKey) {
+      prevContextRef.current = contextKey;
+      queueMicrotask(() => {
+        setDrafts({});
+        setSelectedIds(new Set());
+        setCorrectionReason("");
+        setError(null);
+        setMessage(null);
+      });
+    }
+  }, [contextKey]);
 
   const dirtyEntries = React.useMemo(() => {
-    const list: Array<{ studentId: string; status: AttendanceStatus; remarks: string }> = [];
+    const list: Array<{ studentId: string; status: AttendanceStatus; remarks: string }> =
+      [];
     for (const stu of eligibleStudents) {
       const draft = drafts[stu.id];
       if (!draft) continue;
@@ -179,7 +188,8 @@ export function MarkAttendanceTab({
         ...prev,
         [studentId]: {
           status,
-          remarks: prev[studentId]?.remarks ?? savedByStudent.get(studentId)?.remarks ?? "",
+          remarks:
+            prev[studentId]?.remarks ?? savedByStudent.get(studentId)?.remarks ?? "",
         },
       }));
       setMessage(null);
@@ -220,7 +230,11 @@ export function MarkAttendanceTab({
 
   const handleSave = React.useCallback(async () => {
     if (!selectedBatch || dirtyEntries.length === 0 || saving) return;
-    if (hasExistingEdits && settings.requireCorrectionReason && !correctionReason.trim()) {
+    if (
+      hasExistingEdits &&
+      settings.requireCorrectionReason &&
+      !correctionReason.trim()
+    ) {
       setError("Correction reason is required when modifying existing attendance.");
       return;
     }
@@ -301,7 +315,12 @@ export function MarkAttendanceTab({
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        target?.isContentEditable
+      ) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
           e.preventDefault();
           void handleSave();
@@ -336,7 +355,9 @@ export function MarkAttendanceTab({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [visibleStudents, focusedIndex, canWrite, setStudentStatus, handleSave]);
 
-  const markedCount = eligibleStudents.filter((s) => getEffectiveStatus(s.id) !== null).length;
+  const markedCount = eligibleStudents.filter(
+    (s) => getEffectiveStatus(s.id) !== null
+  ).length;
   const progressPct =
     eligibleStudents.length > 0
       ? Math.round((markedCount / eligibleStudents.length) * 100)
@@ -609,9 +630,9 @@ export function MarkAttendanceTab({
                 const saved = savedByStudent.get(stu.id);
                 const rowDirty = Boolean(
                   drafts[stu.id] &&
-                    (!saved ||
-                      saved.status !== drafts[stu.id]!.status ||
-                      (saved.remarks ?? "") !== drafts[stu.id]!.remarks)
+                  (!saved ||
+                    saved.status !== drafts[stu.id]!.status ||
+                    (saved.remarks ?? "") !== drafts[stu.id]!.remarks)
                 );
                 const isFocused = idx === focusedIndex;
                 return (

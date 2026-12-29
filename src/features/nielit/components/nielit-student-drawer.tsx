@@ -94,8 +94,7 @@ function emptyProfileForm(detail: NielitStudentDetailResponse | null): ProfileFo
     registeredEmail: detail?.profile?.registeredEmail ?? detail?.student.email ?? "",
     registeredMobile: detail?.profile?.registeredMobile ?? detail?.student.phone ?? "",
     apaarId: detail?.profile?.apaarId ?? "",
-    rollNumber:
-      detail?.profile?.rollNumber ?? detail?.applications[0]?.rollNumber ?? "",
+    rollNumber: detail?.profile?.rollNumber ?? detail?.applications[0]?.rollNumber ?? "",
     aadhaarLinkedMobile: detail?.profile?.aadhaarLinkedMobile ?? "",
     category: detail?.profile?.category ?? "",
     fatherName: detail?.profile?.fatherName ?? detail?.student.guardianName ?? "",

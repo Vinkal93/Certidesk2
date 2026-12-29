@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -68,13 +61,7 @@ type Profile = {
 };
 
 type MainTab =
-  | "all"
-  | "pending"
-  | "overdue"
-  | "due_today"
-  | "followups"
-  | "settled"
-  | "reports";
+  "all" | "pending" | "overdue" | "due_today" | "followups" | "settled" | "reports";
 
 type ProfileTab = "overview" | "transactions" | "schedule" | "followups";
 
@@ -199,7 +186,6 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
 
   useEffect(() => {
     let live = true;
-    setRefreshing(true);
     void load()
       .then(([overview, detail]) => {
         if (live) {
@@ -209,7 +195,8 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
         }
       })
       .catch((e) => {
-        if (live) setError(e instanceof Error ? e.message : "Failed to load Udhar Khata.");
+        if (live)
+          setError(e instanceof Error ? e.message : "Failed to load Udhar Khata.");
       })
       .finally(() => {
         if (live) setRefreshing(false);
@@ -371,7 +358,15 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
         }
         return (b.updatedAt || "").localeCompare(a.updatedAt || "");
       });
-  }, [data, openDuesByPerson, nextFollowupByPerson, today, categoryFilter, activeTab, sortBy]);
+  }, [
+    data,
+    openDuesByPerson,
+    nextFollowupByPerson,
+    today,
+    categoryFilter,
+    activeTab,
+    sortBy,
+  ]);
 
   const details = profile?.person.id === person ? profile : undefined;
   const profileDueSummary = useMemo(
@@ -489,9 +484,7 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                     <span className="text-muted">Promised: {item.promisedDate}</span>
                   )}
                 </div>
-                {item.notes && (
-                  <p className="text-muted break-words">{item.notes}</p>
-                )}
+                {item.notes && <p className="text-muted break-words">{item.notes}</p>}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <Button
@@ -507,9 +500,7 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                     }
                   }}
                 >
-                  {item.personId === person && permissions.followup
-                    ? "Update"
-                    : "Open"}
+                  {item.personId === person && permissions.followup ? "Update" : "Open"}
                 </Button>
                 {item.personId === person && (
                   <Button
@@ -644,7 +635,9 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                   setData(o);
                   setProfile(d);
                 })
-                .catch((e) => setError(e instanceof Error ? e.message : "Refresh failed."))
+                .catch((e) =>
+                  setError(e instanceof Error ? e.message : "Refresh failed.")
+                )
                 .finally(() => setRefreshing(false));
             }}
             aria-label="Refresh ledger"
@@ -754,7 +747,7 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
               <span className="text-muted">Recovery Rate</span>
               <div className="bg-surface h-2 w-24 overflow-hidden rounded-full">
                 <div
-                  className="bg-emerald-600 h-full"
+                  className="h-full bg-emerald-600"
                   style={{ width: `${Math.min(100, Math.max(0, recoveryPct))}%` }}
                 />
               </div>
@@ -818,7 +811,9 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                   label="Sort By"
                   value={sortBy}
                   onChange={(e) =>
-                    setSortBy(e.target.value as "name" | "outstanding" | "due" | "updated")
+                    setSortBy(
+                      e.target.value as "name" | "outstanding" | "due" | "updated"
+                    )
                   }
                   options={[
                     { label: "Last Activity", value: "updated" },
@@ -1094,10 +1089,26 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {[
-                  { label: "Not Yet Due", value: aging.notYetDue, tone: "text-foreground" },
-                  { label: "1–30 Days Overdue", value: aging.days1to30, tone: "text-warning" },
-                  { label: "31–60 Days Overdue", value: aging.days31to60, tone: "text-warning" },
-                  { label: "61–90 Days Overdue", value: aging.days61to90, tone: "text-danger" },
+                  {
+                    label: "Not Yet Due",
+                    value: aging.notYetDue,
+                    tone: "text-foreground",
+                  },
+                  {
+                    label: "1–30 Days Overdue",
+                    value: aging.days1to30,
+                    tone: "text-warning",
+                  },
+                  {
+                    label: "31–60 Days Overdue",
+                    value: aging.days31to60,
+                    tone: "text-warning",
+                  },
+                  {
+                    label: "61–90 Days Overdue",
+                    value: aging.days61to90,
+                    tone: "text-danger",
+                  },
                   { label: "90+ Days Overdue", value: aging.over90, tone: "text-danger" },
                 ].map((bucket) => (
                   <div
@@ -1294,7 +1305,10 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                         <div className="space-y-4">
                           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                             {[
-                              { label: "Total Given", value: money(details.person.given) },
+                              {
+                                label: "Total Given",
+                                value: money(details.person.given),
+                              },
                               {
                                 label: "Recovered",
                                 value: money(details.person.recovered),
@@ -1695,7 +1709,7 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                 <Select
                   label="Category"
                   name="category"
-                  defaultValue={editingPerson ? details?.person.category ?? "" : ""}
+                  defaultValue={editingPerson ? (details?.person.category ?? "") : ""}
                   options={[
                     { value: "", label: "Select category (optional)" },
                     ...personCategories.map((c) => ({ value: c, label: c })),
@@ -1761,7 +1775,12 @@ export function UdharClient({ permissions }: { permissions: Permissions }) {
                   defaultValue={data?.today}
                 />
                 {form === "give" ? (
-                  <Input required label="Expected Repayment Date" name="dueDate" type="date" />
+                  <Input
+                    required
+                    label="Expected Repayment Date"
+                    name="dueDate"
+                    type="date"
+                  />
                 ) : (
                   <Select
                     required

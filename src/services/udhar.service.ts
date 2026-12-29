@@ -199,7 +199,11 @@ export async function writeUdhar(actor: SessionUser, input: UdharInput) {
         mobile: input.mobile,
         address: input.address,
         notes: input.notes,
-        ...(input.category ? { category: input.category } : existing?.category ? { category: existing.category } : {}),
+        ...(input.category
+          ? { category: input.category }
+          : existing?.category
+            ? { category: existing.category }
+            : {}),
         given: existing?.given ?? 0,
         recovered: existing?.recovered ?? 0,
         updatedAt: now,

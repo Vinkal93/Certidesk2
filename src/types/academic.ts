@@ -80,11 +80,7 @@ export interface StudentBatchTransferRecord {
 export type AttendanceStatus = "present" | "absent" | "leave" | "late";
 
 export type AttendanceSessionStatus =
-  | "not_started"
-  | "partially_marked"
-  | "completed"
-  | "holiday"
-  | "cancelled";
+  "not_started" | "partially_marked" | "completed" | "holiday" | "cancelled";
 
 export interface AttendanceHoliday {
   date: string; // YYYY-MM-DD
@@ -152,11 +148,7 @@ export interface AttendanceAuditRecord {
 }
 
 export type AttendanceFollowUpContactStatus =
-  | "not_contacted"
-  | "called"
-  | "messaged"
-  | "parent_notified"
-  | "no_response";
+  "not_contacted" | "called" | "messaged" | "parent_notified" | "no_response";
 
 export interface AttendanceFollowUpRecord {
   id: string;

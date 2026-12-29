@@ -81,10 +81,7 @@ export function CompletedStudentsClient({
 
   const hasFeePermission = students.some((s) => s.pendingPaise !== null);
   const hasCertPermission = students.some((s) => s.certificateIssued !== null);
-  const totalPendingPaise = filtered.reduce(
-    (sum, s) => sum + (s.pendingPaise ?? 0),
-    0
-  );
+  const totalPendingPaise = filtered.reduce((sum, s) => sum + (s.pendingPaise ?? 0), 0);
   const certificatesIssuedCount = filtered.filter(
     (s) => s.certificateIssued === true
   ).length;
@@ -93,7 +90,9 @@ export function CompletedStudentsClient({
     const batchNote = student.batchName
       ? ` Their seat in "${student.batchName}" will be released.`
       : "";
-    if (!window.confirm(`Mark ${student.fullName} as academically completed?${batchNote}`))
+    if (
+      !window.confirm(`Mark ${student.fullName} as academically completed?${batchNote}`)
+    )
       return;
     setSaving(student.id);
     setError("");
@@ -223,7 +222,8 @@ export function CompletedStudentsClient({
             if (
               batch &&
               !students.some(
-                (s) => (!nextCourse || s.courseName === nextCourse) && s.batchName === batch
+                (s) =>
+                  (!nextCourse || s.courseName === nextCourse) && s.batchName === batch
               )
             ) {
               setBatch("");
@@ -339,9 +339,7 @@ export function CompletedStudentsClient({
                         {currency.format(student.pendingPaise / 100)}
                       </span>
                     ) : (
-                      <span className="text-success">
-                        {currency.format(0)}
-                      </span>
+                      <span className="text-success">{currency.format(0)}</span>
                     )}
                   </td>
                   <td className="px-3.5 py-3">

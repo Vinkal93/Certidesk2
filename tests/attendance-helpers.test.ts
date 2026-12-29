@@ -151,7 +151,7 @@ describe("attendance helpers", () => {
     expect(buildAttendanceDocId("INS1", "B1", "S1", "2026-12-26")).toBe(
       "INS1_B1_S1_2026-12-26"
     );
-    expect(csvEscape("=SUM(A1:A2)")).toBe("\"'=SUM(A1:A2)\"");
+    expect(csvEscape("=SUM(A1:A2)")).toBe('"\'=SUM(A1:A2)"');
     expect(getDaysInMonth("2026-02")).toHaveLength(28);
     expect(
       summarizeAttendanceRecords([

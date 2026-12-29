@@ -18,13 +18,7 @@ import { MarkAttendanceTab } from "./mark-attendance-tab";
 import { MonthlyRegisterTab } from "./monthly-register-tab";
 import { StudentAttendanceTab } from "./student-attendance-tab";
 
-type TabId =
-  | "mark"
-  | "register"
-  | "batches"
-  | "student"
-  | "analytics"
-  | "settings";
+type TabId = "mark" | "register" | "batches" | "student" | "analytics" | "settings";
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "mark", label: "Mark Attendance" },
@@ -75,7 +69,9 @@ export function AttendanceWorkspace({
       try {
         const params = new URLSearchParams({ date: targetDate });
         if (courseId) params.set("courseId", courseId);
-        const res = await fetch(`/api/institute/attendance/overview?${params.toString()}`);
+        const res = await fetch(
+          `/api/institute/attendance/overview?${params.toString()}`
+        );
         const json = (await res.json()) as {
           ok: boolean;
           data?: DailyAttendanceOverview;

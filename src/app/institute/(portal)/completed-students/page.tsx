@@ -23,8 +23,7 @@ const tabs = [
   {
     id: "duration-ended",
     label: "Duration Ended",
-    description:
-      "Students whose session end date has passed and are pending completion.",
+    description: "Students whose session end date has passed and are pending completion.",
   },
   {
     id: "certificate-only",

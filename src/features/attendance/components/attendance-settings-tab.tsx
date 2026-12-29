@@ -189,9 +189,7 @@ export function AttendanceSettingsTab({
                 type="checkbox"
                 disabled={!canEdit}
                 checked={form[item.key]}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, [item.key]: e.target.checked }))
-                }
+                onChange={(e) => setForm((p) => ({ ...p, [item.key]: e.target.checked }))}
               />
               <span className="text-foreground">{item.label}</span>
             </label>
@@ -283,10 +281,7 @@ export function AttendanceSettingsTab({
         ) : (
           <ul className="divide-border divide-y text-xs">
             {form.customHolidays.map((h) => (
-              <li
-                key={h.date}
-                className="flex items-center justify-between py-2"
-              >
+              <li key={h.date} className="flex items-center justify-between py-2">
                 <span>
                   <span className="font-mono font-semibold">{h.date}</span> — {h.name}
                 </span>
@@ -296,9 +291,7 @@ export function AttendanceSettingsTab({
                     onClick={() =>
                       setForm((p) => ({
                         ...p,
-                        customHolidays: p.customHolidays.filter(
-                          (x) => x.date !== h.date
-                        ),
+                        customHolidays: p.customHolidays.filter((x) => x.date !== h.date),
                       }))
                     }
                     className="text-danger hover:underline"
@@ -315,11 +308,7 @@ export function AttendanceSettingsTab({
 
       {canEdit && (
         <div className="flex justify-end">
-          <Button
-            type="submit"
-            loading={saving}
-            leftIcon={<Save className="h-4 w-4" />}
-          >
+          <Button type="submit" loading={saving} leftIcon={<Save className="h-4 w-4" />}>
             Save Settings
           </Button>
         </div>

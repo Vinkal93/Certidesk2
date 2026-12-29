@@ -103,43 +103,47 @@ export function AnalyticsFollowUpsTab({
     React.useState<AttendanceFollowUpContactStatus>("called");
   const [savingFollowUp, setSavingFollowUp] = React.useState(false);
 
-  const loadAnalytics = React.useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ startDate, endDate });
-      if (selectedCourseId) params.set("courseId", selectedCourseId);
-      if (selectedBatchId) params.set("batchId", selectedBatchId);
-      const [aRes, fRes] = await Promise.all([
-        fetch(`/api/institute/attendance/analytics?${params.toString()}`),
-        fetch("/api/institute/attendance/follow-ups"),
-      ]);
-      const aJson = (await aRes.json()) as {
-        ok: boolean;
-        data?: AnalyticsData;
-        error?: { message?: string };
-      };
-      const fJson = (await fRes.json()) as {
-        ok: boolean;
-        data?: { followUps: AttendanceFollowUpRecord[] };
-      };
-      if (!aRes.ok || !aJson.ok || !aJson.data) {
-        throw new Error(aJson.error?.message || "Failed to load analytics.");
-      }
-      setData(aJson.data);
-      if (fRes.ok && fJson.ok && fJson.data) {
-        setFollowUps(fJson.data.followUps);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load analytics.");
-    } finally {
-      setLoading(false);
-    }
-  }, [startDate, endDate, selectedCourseId, selectedBatchId]);
-
   React.useEffect(() => {
-    void loadAnalytics();
-  }, [loadAnalytics]);
+    const controller = new AbortController();
+    const params = new URLSearchParams({ startDate, endDate });
+    if (selectedCourseId) params.set("courseId", selectedCourseId);
+    if (selectedBatchId) params.set("batchId", selectedBatchId);
+    void Promise.all([
+      fetch(`/api/institute/attendance/analytics?${params.toString()}`, {
+        signal: controller.signal,
+      }),
+      fetch("/api/institute/attendance/follow-ups", { signal: controller.signal }),
+    ])
+      .then(async ([aRes, fRes]) => {
+        const aJson = (await aRes.json()) as {
+          ok: boolean;
+          data?: AnalyticsData;
+          error?: { message?: string };
+        };
+        const fJson = (await fRes.json()) as {
+          ok: boolean;
+          data?: { followUps: AttendanceFollowUpRecord[] };
+        };
+        if (controller.signal.aborted) return;
+        if (!aRes.ok || !aJson.ok || !aJson.data) {
+          throw new Error(aJson.error?.message || "Failed to load analytics.");
+        }
+        setData(aJson.data);
+        setError(null);
+        if (fRes.ok && fJson.ok && fJson.data) {
+          setFollowUps(fJson.data.followUps);
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : "Failed to load analytics.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [startDate, endDate, selectedCourseId, selectedBatchId]);
 
   const handleAddFollowUp = async () => {
     if (!followUpStudent || !note.trim()) return;
@@ -387,7 +391,7 @@ export function AnalyticsFollowUpsTab({
                     </div>
                     <div className="bg-surface h-2 w-full overflow-hidden rounded-full">
                       <div
-                        className="bg-emerald-600 h-full"
+                        className="h-full bg-emerald-600"
                         style={{ width: `${c.percentage ?? 0}%` }}
                       />
                     </div>
@@ -582,9 +586,7 @@ export function AnalyticsFollowUpsTab({
                         {f.followUpDate}
                       </td>
                       <td className="px-3.5 py-2.5">
-                        <Badge
-                          variant={f.status === "resolved" ? "success" : "warning"}
-                        >
+                        <Badge variant={f.status === "resolved" ? "success" : "warning"}>
                           {f.status}
                         </Badge>
                       </td>

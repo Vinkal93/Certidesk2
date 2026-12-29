@@ -30,7 +30,12 @@ interface RegisterRow {
   batchName: string;
   cells: Record<
     string,
-    { status: AttendanceStatus; remarks: string | null; batchId: string; batchName: string }
+    {
+      status: AttendanceStatus;
+      remarks: string | null;
+      batchId: string;
+      batchName: string;
+    }
   >;
   totals: {
     present: number;
@@ -83,8 +88,7 @@ export function MonthlyRegisterTab({
   const [editSaving, setEditSaving] = React.useState(false);
 
   const filteredBatches = React.useMemo(
-    () =>
-      batches.filter((b) => !selectedCourseId || b.courseId === selectedCourseId),
+    () => batches.filter((b) => !selectedCourseId || b.courseId === selectedCourseId),
     [batches, selectedCourseId]
   );
 
@@ -115,8 +119,38 @@ export function MonthlyRegisterTab({
   }, [month, selectedCourseId, selectedBatchId]);
 
   React.useEffect(() => {
-    void fetchRegister();
-  }, [fetchRegister]);
+    let active = true;
+    const params = new URLSearchParams({ month });
+    if (selectedCourseId) params.set("courseId", selectedCourseId);
+    if (selectedBatchId) params.set("batchId", selectedBatchId);
+    void fetch(`/api/institute/attendance/register?${params.toString()}`)
+      .then(async (res) => {
+        const json = (await res.json()) as {
+          ok: boolean;
+          data?: RegisterResponse;
+          error?: { message?: string };
+        };
+        if (!active) return;
+        if (!res.ok || !json.ok || !json.data) {
+          throw new Error(json.error?.message || "Failed to load attendance register.");
+        }
+        setData(json.data);
+        setError(null);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load attendance register."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [month, selectedCourseId, selectedBatchId]);
 
   const query = search.trim().toLowerCase();
   const visibleRows = React.useMemo(() => {

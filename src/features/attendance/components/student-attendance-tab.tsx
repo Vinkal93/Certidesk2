@@ -80,7 +80,6 @@ export function StudentAttendanceTab({
 
   React.useEffect(() => {
     if (!selectedId) {
-      setData(null);
       return;
     }
     const controller = new AbortController();
@@ -230,9 +229,7 @@ export function StudentAttendanceTab({
               {
                 label: "Attendance %",
                 value:
-                  data.overall.percentage === null
-                    ? "—"
-                    : `${data.overall.percentage}%`,
+                  data.overall.percentage === null ? "—" : `${data.overall.percentage}%`,
                 className: "text-primary",
               },
             ].map((item) => (
@@ -241,7 +238,9 @@ export function StudentAttendanceTab({
                 className="border-border bg-card rounded-xl border p-3 shadow-xs"
               >
                 <p className="text-muted text-[11px] font-medium">{item.label}</p>
-                <p className={`mt-1 text-xl font-bold tabular-nums ${item.className ?? ""}`}>
+                <p
+                  className={`mt-1 text-xl font-bold tabular-nums ${item.className ?? ""}`}
+                >
                   {item.value}
                 </p>
               </div>

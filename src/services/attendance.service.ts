@@ -65,10 +65,15 @@ function batchesCol() {
 }
 
 // Short tenant-aware in-memory cache for institute attendance settings (invalidated on write)
-const settingsCache = new Map<string, { value: AttendanceSettingsRecord; expiresAt: number }>();
+const settingsCache = new Map<
+  string,
+  { value: AttendanceSettingsRecord; expiresAt: number }
+>();
 const SETTINGS_TTL_MS = 60_000;
 
-async function getTeacherAllowedBatchIds(actor: SessionUser): Promise<Set<string> | null> {
+async function getTeacherAllowedBatchIds(
+  actor: SessionUser
+): Promise<Set<string> | null> {
   if (actor.role !== "staff") return null;
   const userSnap = await usersCollection().doc(actor.uid).get();
   const data = userSnap.data() as { assignedBatchIds?: string[] } | undefined;
@@ -89,8 +94,7 @@ export async function getAttendanceSettings(
   ) {
     throw new AuthError(403, "FORBIDDEN", "Missing attendance:read permission.");
   }
-  const instituteId =
-    instituteIdOverride ?? (await resolveAuthorizedInstitute(actor)).id;
+  const instituteId = instituteIdOverride ?? (await resolveAuthorizedInstitute(actor)).id;
   const cached = settingsCache.get(instituteId);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
@@ -293,7 +297,10 @@ export async function markBatchAttendance(
       );
     }
     const ageDays = diffDays(input.date, today);
-    if (settings.pastDateEditWindowDays > 0 && ageDays > settings.pastDateEditWindowDays) {
+    if (
+      settings.pastDateEditWindowDays > 0 &&
+      ageDays > settings.pastDateEditWindowDays
+    ) {
       throw new AuthError(
         403,
         "PAST_EDIT_WINDOW_EXCEEDED",
@@ -633,12 +640,54 @@ export interface DailyAttendanceOverview {
   batches: DailyBatchOverviewItem[];
   recordsForDate: AttendanceRecord[];
   drilldown: {
-    eligible: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
-    present: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
-    absent: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
-    leave: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
-    late: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
-    unmarked: Array<{ id: string; fullName: string; studentCode: string; batchName: string; courseName: string; status: string }>;
+    eligible: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
+    present: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
+    absent: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
+    leave: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
+    late: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
+    unmarked: Array<{
+      id: string;
+      fullName: string;
+      studentCode: string;
+      batchName: string;
+      courseName: string;
+      status: string;
+    }>;
   };
 }
 
@@ -657,7 +706,11 @@ async function fetchAttendanceByDateRange(
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     const code = (err as { code?: number | string } | null)?.code;
-    if (code === 9 || code === "failed-precondition" || msg.includes("requires an index")) {
+    if (
+      code === 9 ||
+      code === "failed-precondition" ||
+      msg.includes("requires an index")
+    ) {
       const fallback = await attendanceCol()
         .where("instituteId", "==", instituteId)
         .get();
@@ -671,13 +724,18 @@ async function fetchAttendanceByDateRange(
 
 export async function getDailyAttendanceOverview(
   actor: SessionUser,
-  options: { date?: string | undefined; courseId?: string | undefined; batchId?: string | undefined }
+  options: {
+    date?: string | undefined;
+    courseId?: string | undefined;
+    batchId?: string | undefined;
+  }
 ): Promise<DailyAttendanceOverview> {
   if (!hasStaffPermission(actor, "attendance:read")) {
     throw new AuthError(403, "FORBIDDEN", "Missing attendance:read permission.");
   }
   const institute = await resolveAuthorizedInstitute(actor);
-  const date = options.date && isValidDateString(options.date) ? options.date : getTodayIst();
+  const date =
+    options.date && isValidDateString(options.date) ? options.date : getTodayIst();
   const month = date.slice(0, 7);
   const allowedBatches = await getTeacherAllowedBatchIds(actor);
 
@@ -702,7 +760,8 @@ export async function getDailyAttendanceOverview(
     .filter((r) => !allowedBatches || allowedBatches.has(r.batchId))
     .filter((r) => {
       if (options.batchId) return r.batchId === options.batchId;
-      if (options.courseId) return selectedBatchIdSet.has(r.batchId) || r.courseId === options.courseId;
+      if (options.courseId)
+        return selectedBatchIdSet.has(r.batchId) || r.courseId === options.courseId;
       return true;
     });
 
@@ -919,7 +978,12 @@ export async function getMonthlyAttendanceRegister(
   const rows = students.map((s) => {
     const cells: Record<
       string,
-      { status: AttendanceStatus; remarks: string | null; batchId: string; batchName: string }
+      {
+        status: AttendanceStatus;
+        remarks: string | null;
+        batchId: string;
+        batchName: string;
+      }
     > = {};
     const list: AttendanceRecord[] = [];
     for (const d of days) {
@@ -1024,7 +1088,8 @@ export async function getStudentAttendanceProfile(
 
   // Compute scheduled working days within enrollment period for the selected month
   const today = getTodayIst();
-  const startDate = student.admissionDate?.slice(0, 10) || student.createdAt?.slice(0, 10) || "";
+  const startDate =
+    student.admissionDate?.slice(0, 10) || student.createdAt?.slice(0, 10) || "";
   const scheduledDaysInMonth = calendar.filter(
     (c) =>
       c.date <= today &&
@@ -1185,8 +1250,7 @@ export async function getAttendanceAnalytics(
 
   const belowThreshold = studentReports
     .filter(
-      (s) =>
-        s.percentage !== null && s.percentage < settings.lowAttendanceThreshold
+      (s) => s.percentage !== null && s.percentage < settings.lowAttendanceThreshold
     )
     .sort((a, b) => (a.percentage ?? 0) - (b.percentage ?? 0));
 
@@ -1222,9 +1286,7 @@ export async function listAttendanceFollowUps(
     throw new AuthError(403, "FORBIDDEN", "Missing attendance:read permission.");
   }
   const institute = await resolveAuthorizedInstitute(actor);
-  const snap = await followUpsCol()
-    .where("instituteId", "==", institute.id)
-    .get();
+  const snap = await followUpsCol().where("instituteId", "==", institute.id).get();
   let items = snap.docs.map((d) => d.data());
   if (options?.status) {
     items = items.filter((i) => i.status === options.status);
@@ -1308,7 +1370,11 @@ export async function updateAttendanceFollowUp(
 
 export async function listAttendanceAuditLogs(
   actor: SessionUser,
-  options?: { studentId?: string | undefined; batchId?: string | undefined; limit?: number }
+  options?: {
+    studentId?: string | undefined;
+    batchId?: string | undefined;
+    limit?: number;
+  }
 ): Promise<AttendanceAuditRecord[]> {
   if (!hasStaffPermission(actor, "attendance:read")) {
     throw new AuthError(403, "FORBIDDEN", "Missing attendance:read permission.");

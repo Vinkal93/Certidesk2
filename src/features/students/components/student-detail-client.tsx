@@ -315,9 +315,7 @@ export function StudentDetailClient({
       const savedMonth = json.data.student.feeStartMonth || savedFeeStartMonth;
       setSavedFeeStartMonth(savedMonth);
       setFeeStartMonth(savedMonth);
-      setPhotoDataUrl(
-        json.data.student.photoDataUrl || json.data.student.photoUrl || ""
-      );
+      setPhotoDataUrl(json.data.student.photoDataUrl || json.data.student.photoUrl || "");
       setPhotoDirty(false);
       setPhotoError(null);
       if (photoInputRef.current) photoInputRef.current.value = "";

@@ -134,7 +134,11 @@ export function isBatchMatch(
   if (!batch) return true;
   if (student.batchId && student.batchId === batch.id) return true;
   const targetName = batch.name.trim().toLowerCase();
-  if (!student.batchId && targetName && student.batchName?.trim().toLowerCase() === targetName) {
+  if (
+    !student.batchId &&
+    targetName &&
+    student.batchName?.trim().toLowerCase() === targetName
+  ) {
     return true;
   }
   return false;

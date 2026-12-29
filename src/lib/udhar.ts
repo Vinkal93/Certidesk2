@@ -141,12 +141,7 @@ export function reminderText(template: string, person: Person, dueDate: string) 
 }
 
 export type UdharAccountStatus =
-  | "Active"
-  | "Partially Paid"
-  | "Due Today"
-  | "Overdue"
-  | "Settled"
-  | "No Due Date";
+  "Active" | "Partially Paid" | "Due Today" | "Overdue" | "Settled" | "No Due Date";
 
 export function computeDueSummary(dues: Due[], today: string) {
   let overdue = 0;
